@@ -1,0 +1,7 @@
+*.sqlite*
+.wrangler/
+node_modules/
+public/zips.json
+.dev.vars*
+.env*
+
