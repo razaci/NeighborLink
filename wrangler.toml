@@ -8,3 +8,9 @@ binding = "DB"
 database_name = "neighborlink"
 database_id = "REPLACE_ID"
 
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "74325"
+simple = { limit = 10, period = 60 }
+
+
