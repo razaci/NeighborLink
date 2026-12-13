@@ -5,7 +5,7 @@
 >
 > **[Open the live community board →](https://neighborlink.uopbaby.workers.dev)** · [Run a local demo](#start-the-demo)
 >
-> Everyone can browse, request or offer help. Keep names, contact details and addresses out of public titles. Use fictional details for testing.
+> Browse publicly. Create a passkey account to post, report or connect. Keep names, contact details and addresses out of public titles. Use fictional details for testing.
 
 Choose Settings to save a default ZIP, radius, refresh preference and theme. Switch between cards and a list, sort by date or distance, and save posts in your browser. My activity shows incoming requests. Only accept people you want to exchange contact details with.
 
@@ -19,14 +19,15 @@ Use Node.js 24 or 26. Extract the download first. On Windows, double-click Demo.
 
 Sample listings cannot accept requests. The board refreshes every minute. Demo data stays in demo.sqlite. Use `npm start` for an empty local board stored separately in local.sqlite. Browser storage controls ownership. Clearing it loses access. Local data does not transfer to Cloudflare.
 
-## Cloudflare pilot
+## Live operations
 
-Run `npm install`, then `npx wrangler login`. Check the intended account with `npx wrangler whoami`. Run `npm run deploy` to create a D1 database, apply schema.sql and publish the Worker with static assets. This makes the board publicly accessible. Use a fresh account namespace or check for name conflicts first. For an existing NeighborLink D1 database replace REPLACE_ID in wrangler.toml with its database ID before deploying. Keep local database files private.
+Live accounts use discoverable passkeys with required user verification. Turnstile screens registration. Sessions expire after seven days. Back up your passkey through your device provider. There is no email recovery or real-world identity verification. The local demo uses browser storage instead.
 
-## Pilot limits
+The owner can grant or revoke moderators using the account ID shown under Settings. Moderators can review reports, hide or restore listings and dismiss reports. Keep owner invitations private. Do not commit invitation links.
 
-Public titles and ZIP codes are visible to everyone. ZIP distances are approximate. Suggestions compare category and date, so review the actual request. Contacts are stored in plaintext in the database. Closing a listing clears its contact. Expired records need manual cleanup. Reports go to the reports table. To grant a trusted moderator access, the Cloudflare owner can copy the browser ID from Settings and run `INSERT INTO moderators(owner) VALUES ('BROWSER_ID')` in the D1 console. Reload to review, hide, restore or dismiss reports. Grant access only to verified moderators. Rate limiting is enabled on Cloudflare.
+An hourly job archives open or hidden listings after their date plus a UTC grace day. The board filters past dates locally. Archived records retain contact information in D1. The API excludes archived connections. Closing a post manually clears the title, ZIP and contact. Expired login sessions and challenges are removed.
 
-Before opening to real community members add verified accounts, server-side abuse protection, retention controls and a moderation process. No email alerts or emergency response. ZIP data comes from the zipcodes package. See ZIP-LICENSE.txt.
+## Deployment
 
+For a separate deployment, run npm install and npx wrangler login. Configure the D1 ID in wrangler.toml, apply schema.sql and accounts.sql, configure a Turnstile widget for your hostname, set SITE_KEY and use npx wrangler secret put TURNSTILE_SECRET. Run npm run deploy. Use a different Worker name for a separate board. The local demo uses node local.mjs --demo. ZIP data comes from the zipcodes package. See ZIP-LICENSE.txt.
 
