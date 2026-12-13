@@ -4,4 +4,5 @@ node_modules/
 public/zips.json
 .dev.vars*
 .env*
+production.toml
 
