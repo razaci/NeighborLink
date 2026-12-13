@@ -11,7 +11,7 @@ async function api(data){
 async function refresh(){
  try{
  const j=await api()
- identity.textContent=j.me
+ showAccount(j);identity.textContent=j.logged===false?"Signed out":j.me
  review.hidden=!j.admin
  queue.replaceChildren()
  if(j.admin&&!j.flags.length)add(queue,'p','No reports awaiting review.')
@@ -26,7 +26,7 @@ async function refresh(){
  }catch(e){notice.textContent='Unable to load the board. '+e.message}
 }
 function view(m){mode=m;search.value=cat.value='';notice.textContent='';render()}
-function post(k,p){
+function post(k,p){if(signed===false)return openAccount();
  kind=k;entry.reset();caption.textContent=k==='Need'?'Ask for help':'Offer help'
  entry.elements.day.min=today();entry.elements.day.value=p?.day||today()
  entry.elements.zip.value=near.value;category.value=p?.category||'Food';modal.showModal()
@@ -46,7 +46,7 @@ function miles(a,b){
 function add(parent,tag,t,fn){
  let el=document.createElement(tag);el.textContent=t||'';if(fn)el.onclick=fn;parent.append(el);return el
 }
-async function act(op,id,other){
+async function act(op,id,other){if(signed===false)return openAccount();
  const msg={hide:'Hide this listing?',restore:'Restore this listing?',dismiss:'Clear reports?',connect:'Request a connection? Your contact will be shared if accepted.',accepted:'Accept and exchange contact details?',report:'Send this listing for review?',remove:'Remove this post?',done:'Close this post as fulfilled?',declined:'Decline this request?'}
  if(!confirm(msg[op]))return
  try{await api({op,id,other});await refresh();notice.textContent=op==='report'?'Report submitted.':''}catch(e){alert(e.message)}
