@@ -8,7 +8,7 @@
 body.dark{background:#112722;color:#eef6ea;color-scheme:dark}.dark :is(article,dialog,input,button,select,#summary button){background:#1b3831;color:#eff9ef;border-color:#466359}.dark :is(small,p,label){color:#c2d8cc}.dark section{background:#234b40}.dark b{color:#173f36}.dark :is(.primary,[aria-pressed=true]){background:#a1dfbc;color:#123a2e}.dark .warm{background:#ffbb83;color:#352114}.dark #notice{color:#ffd296}
 #identity{overflow-wrap:anywhere;font-size:12px}article button{overflow-wrap:anywhere}#settings input[type=checkbox]{display:inline;width:auto}
 </style>
-<header><strong><span>♥</span> NeighborLink</strong><div class=row><button onclick="view('All')">Board</button><button onclick="preferences()">Settings</button><button id=inbox onclick="view('Mine')">My activity</button></div></header>
+<header><strong><span>♥</span> NeighborLink</strong><div class=row><button onclick="view('All')">Board</button><button id=accountButton hidden onclick="openAccount()">Sign in</button><button onclick="preferences()">Settings</button><button id=inbox onclick="view('Mine')">My activity</button></div></header>
 <main><section>
 <svg viewBox="0 0 500 255" aria-hidden=true>
 <circle cx="332" cy="91" r="62" fill="#ffcf76"/><path fill="#fffdf2" d="M65 75q0-18 23-18q15-38 45-5q22-1 26 23M360 63q4-16 22-16q17-30 37-2q21 0 24 18"/>
@@ -21,15 +21,22 @@ body.dark{background:#112722;color:#eef6ea;color-scheme:dark}.dark :is(article,d
 <nav><h2 id=heading>Community board</h2><button onclick="view('All')">All posts</button><button onclick="view('Need')">Needs</button><button onclick="view('Offer')">Offers</button><button onclick="view('Matches')">Matches</button></nav>
 <div id=filters class=row><input id=search placeholder="Search listings" aria-label=Search><select id=cat aria-label=Category><option value="">All categories</option></select><input id=near placeholder="Your ZIP code" maxlength=5 inputmode=numeric aria-label="Your ZIP code"><select id=radius aria-label=Distance><option value=5>5 miles</option><option selected value=15>15 miles</option><option value=50>50 miles</option><option value=3000>Any distance</option></select></div>
 <div class=row id=tools><button onclick="view('Saved')">Saved</button><button id=layout onclick="toggleLayout()">List view</button><button onclick="refresh()">Refresh</button><select id=order aria-label="Sort posts"><option value=date>Soonest first</option><option value=new>Newest first</option><option value=distance>Closest first</option></select></div>
+<dialog id=accountBox>
+<h2>NeighborLink account</h2>
+<div id=loggedOut><p>Browse freely. To post, report or connect, sign in with a passkey. Keep your passkey backed up for access on other devices.</p>
+<button data-auth class=primary onclick="authenticate('login')">Use passkey</button> <button data-auth onclick="authenticate('register')">Create account</button><div id=challenge></div></div>
+<div id=loggedIn><p>Signed in with a passkey. Your account ID is in Settings. Sessions last seven days.</p><button hidden id=claim data-auth class=primary onclick="authenticate('claim')">Claim owner access</button> <button data-auth onclick="authenticate('logout')">Sign out</button></div>
+<p id=accountError role=status></p><button onclick="accountBox.close()">Close</button></dialog>
+<details hidden id=access><summary>Manage moderators</summary><p>Ask the person for their account ID from Settings. Verify who they are before granting access.</p><input id=member placeholder="Account ID"><button onclick="changeRole('grant',member.value.trim())">Grant moderator</button><div id=staff></div></details>
 <details id=review hidden><summary>Moderator queue</summary><div id=queue></div></details>
 <dialog id=settings><h2>Board settings</h2><p>Preferences and saved posts stay in this browser.</p><form id=prefs>
 <label>Default ZIP code<input id=homeZip maxlength=5 pattern="[0-9]{5}"></label>
 <label>Search radius<select id=rangeChoice></select></label>
 <label>Appearance<select id=theme><option value=light>Light</option><option value=dark>Dark</option><option value=auto>Use device theme</option></select></label>
 <label><input id=autoRefresh type=checkbox> Refresh automatically every minute</label>
-<details><summary>Privacy and browser identity</summary><p>Anyone can read public posts. Contact fields are shared only after agreement. Clearing browser data removes your access. The following ID identifies this browser to the site operator.</p><p id=identity></p></details>
+<details><summary>Privacy and browser identity</summary><p>Anyone can read public posts. Contact fields are shared only after agreement. Private contact fields remain in archived records. Your account ID appears below when signed in.</p><p id=identity></p></details>
 <p><button class=primary>Save settings</button> <button type=button onclick="settings.close()">Cancel</button></p></form></dialog>
 <p id=notice role=status></p><div id=grid></div><p id=stats></p></main>
-<dialog id=modal><form id=entry><h2 id=caption></h2><p>Anyone can read your title, ZIP and date. Choose a date within 90 days. Leave out names, addresses and contact details.</p><label>Title<input required name=title maxlength=80></label><label>Category<select name=category id=category></select></label><label>Public ZIP code<input required name=zip pattern="[0-9]{5}" inputmode=numeric></label><label>Date needed or available<input name=day type=date required></label><label>Private email or phone<input required name=contact maxlength=100></label><p>Requesting or accepting a connection consents to sharing your contact once both sides agree. Use this browser to manage your posts. Clearing site data removes access.</p><div class=row><button class=primary>Publish</button><button type=button onclick="modal.close()">Cancel</button></div></form></dialog>
-<script src="/app.js"></script></html>
+<dialog id=modal><form id=entry><h2 id=caption></h2><p>Anyone can read your title, ZIP and date. Choose a date within 90 days. Leave out names, addresses and contact details.</p><label>Title<input required name=title maxlength=80></label><label>Category<select name=category id=category></select></label><label>Public ZIP code<input required name=zip pattern="[0-9]{5}" inputmode=numeric></label><label>Date needed or available<input name=day type=date required></label><label>Private email or phone<input required name=contact maxlength=100></label><p>Requesting or accepting a connection consents to sharing your contact once both sides agree. Expired posts are archived. The database retains their details.</p><div class=row><button class=primary>Publish</button><button type=button onclick="modal.close()">Cancel</button></div></form></dialog>
+<script src="/account.js"></script><script src="/app.js"></script></html>
 
