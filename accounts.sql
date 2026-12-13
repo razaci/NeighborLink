@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS credentials(id TEXT PRIMARY KEY,owner TEXT UNIQUE,pub TEXT,counter INTEGER);
+CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,owner TEXT,expires INTEGER);
+CREATE INDEX IF NOT EXISTS session_end ON sessions(expires);
+CREATE TABLE IF NOT EXISTS challenges(token TEXT PRIMARY KEY,challenge TEXT,action TEXT,expires INTEGER);
+CREATE TABLE IF NOT EXISTS invites(token TEXT PRIMARY KEY,expires INTEGER,claimed TEXT);
+CREATE TABLE IF NOT EXISTS managers(owner TEXT PRIMARY KEY);
+
