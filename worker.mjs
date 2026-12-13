@@ -1,15 +1,10 @@
 export default {
- async scheduled(event,env){
- await env.DB.batch([
- env.DB.prepare("DELETE FROM posts WHERE day<date('now','-2 days') AND state!='done'"),
- env.DB.prepare("DELETE FROM links WHERE a NOT IN (SELECT id FROM posts) OR b NOT IN (SELECT id FROM posts)"),
- env.DB.prepare("DELETE FROM reports WHERE id NOT IN (SELECT id FROM posts)")])
- },async fetch(req,env){
+ async fetch(req,env){
  const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
  const fail=()=>reply({error:'Check your details or refresh the board and try again.'},400)
  const token=req.headers.get('X-Key')
  if(!/^[a-f0-9-]{36}$/.test(token||''))return fail()
- const me=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)))).join('-')
+ const me=env.owner||Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)))).join('-')
  const query=(q,...v)=>env.DB.prepare(q).bind(...v)
  const all=async(...args)=>(await query(...args).all()).results
  const now=Date.now(), cutoff=new Date(now-86400000).toISOString().slice(0,10)
@@ -17,7 +12,7 @@ export default {
  if(req.method==='GET'){
  const flags=admin?await all("SELECT p.id,p.title,p.state,count(*) n FROM reports r JOIN posts p ON p.id=r.id WHERE p.state IN ('open','hidden') GROUP BY p.id"):[]
  const posts=await all("SELECT id,kind,title,category,zip,day,owner=? AS mine FROM posts WHERE state='open' AND day>=? ORDER BY created DESC",me,cutoff)
- const links=await all(`SELECT a,b,status,p.owner=? AS sent,CASE WHEN status='accepted' THEN CASE WHEN p.owner=? THEN q.contact ELSE p.contact END END AS contact FROM links JOIN posts p ON p.id=a JOIN posts q ON q.id=b WHERE (p.owner=? OR q.owner=?) AND p.state='open' AND q.state='open'`,me,me,me,me)
+ const links=await all(`SELECT a,b,status,p.owner=? AS sent,CASE WHEN status='accepted' THEN CASE WHEN p.owner=? THEN q.contact ELSE p.contact END END AS contact FROM links JOIN posts p ON p.id=a JOIN posts q ON q.id=b WHERE (p.owner=? OR q.owner=?) AND p.state='open' AND q.state='open' AND p.day>=? AND q.day>=?`,me,me,me,me,cutoff,cutoff)
  return reply({posts,links,admin,flags,me,done:(await query("SELECT count(*) n FROM posts WHERE state='done' AND kind='Need'").first()).n})
  }
  if(req.method!=='POST')return fail()
@@ -32,6 +27,7 @@ export default {
  }else if(op==='post'){
  if(!['Food','Rides','Clothing','Repairs','Baby supplies','Household','Other'].includes(category)||!Number.isFinite(Date.parse(day))||day>new Date(now+91*86400000).toISOString().slice(0,10))return fail()
  if(!['Need','Offer'].includes(kind)||!title?.trim()||title.length>80||/@|\d[\s().+-]*(?:\d[\s().+-]*){6}|https?:/i.test(title)||!category||!/^\d{5}$/.test(zip)||!/^\d{4}-\d\d-\d\d$/.test(day)||day<cutoff||!contact?.trim())return fail()
+ if(await query("SELECT id FROM posts WHERE owner=? AND lower(trim(title))=lower(trim(?)) AND day=? AND state='open'",me,title,day).first())return reply({error:'This listing already exists.'},409)
  if((await query('SELECT count(*) n FROM posts WHERE owner=? AND created>?',me,now-3600000).first()).n>=10)return reply({error:'Hourly posting limit reached.'},429)
  await query('INSERT INTO posts VALUES(?,?,?,?,?,?,?,?,?,?)',crypto.randomUUID(),me,kind,title,category,zip,day,contact,'open',now).run()
  }else if(id){
