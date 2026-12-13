@@ -11,6 +11,17 @@ async function api(data){
 async function refresh(){
  try{
  const j=await api()
+ identity.textContent=j.me
+ review.hidden=!j.admin
+ queue.replaceChildren()
+ if(j.admin&&!j.flags.length)add(queue,'p','No reports awaiting review.')
+ for(const flag of j.flags){
+ let item=add(queue,'article')
+ add(item,'p',flag.n+' reports · '+flag.title)
+ let hide=flag.state==='open'
+ add(item,'button',hide?'Hide listing':'Restore listing',()=>act(hide?'hide':'restore',flag.id))
+ if(hide)add(item,'button','Dismiss reports',()=>act('dismiss',flag.id))
+ }
  posts=j.posts.filter(p=>p.day>=today()&&z[p.zip]);links=j.links;done=j.done;render()
  }catch(e){notice.textContent='Unable to load the board. '+e.message}
 }
@@ -36,7 +47,7 @@ function add(parent,tag,t,fn){
  let el=document.createElement(tag);el.textContent=t||'';if(fn)el.onclick=fn;parent.append(el);return el
 }
 async function act(op,id,other){
- const msg={connect:'Request a connection? Your contact will be shared if accepted.',accepted:'Accept and exchange contact details?',report:'Send this listing for review?',remove:'Remove this post?',done:'Close this post as fulfilled?',declined:'Decline this request?'}
+ const msg={hide:'Hide this listing?',restore:'Restore this listing?',dismiss:'Clear reports?',connect:'Request a connection? Your contact will be shared if accepted.',accepted:'Accept and exchange contact details?',report:'Send this listing for review?',remove:'Remove this post?',done:'Close this post as fulfilled?',declined:'Decline this request?'}
  if(!confirm(msg[op]))return
  try{await api({op,id,other});await refresh();notice.textContent=op==='report'?'Report submitted.':''}catch(e){alert(e.message)}
 }
@@ -52,16 +63,30 @@ function render(){
  filters.style.display=mode==='Mine'?'none':'flex'
  near.disabled=mode==='Matches'
  let origin=mode==='Matches'?'':near.value
- let rows=mode==='Mine'?mine:posts.filter(p=>(mode==='All'||mode===p.kind||mode==='Matches'&&matches.includes(p))&&(!cat.value||p.category===cat.value)&&(p.title+' '+p.category+' '+z[p.zip][2]).toLowerCase().includes(search.value.toLowerCase())&&(!origin||z[origin]&&miles(origin,p.zip)<=radius.value))
+ let rows=mode==='Mine'?mine:posts.filter(p=>(mode==='All'||mode==='Saved'&&saved.includes(p.id)||mode===p.kind||mode==='Matches'&&matches.includes(p))&&(!cat.value||p.category===cat.value)&&(p.title+' '+p.category+' '+z[p.zip][2]).toLowerCase().includes(search.value.toLowerCase())&&(!origin||z[origin]&&miles(origin,p.zip)<=radius.value))
  const distance=p=>origin?miles(origin,p.zip):mode==='Matches'?Math.min(...pairs(p).map(q=>miles(q.zip,p.zip))):0
- rows.sort((a,b)=>a.day.localeCompare(b.day)||distance(a)-distance(b))
- if(!rows.length)add(grid,'p',origin&&!z[origin]?'Enter a valid US ZIP code.':mode==='Mine'?'Posts you create in this browser will appear here.':mode==='Matches'?'No nearby matches yet. Matches need an opposite post in the same category on the same date.':'No listings here yet. Try another filter or add a post.')
+ if(order.value==='distance') rows.sort((a,b)=>distance(a)-distance(b))
+ else if(order.value==='date')rows.sort((a,b)=>a.day.localeCompare(b.day)||distance(a)-distance(b))
+ if(order.value==='distance'&&!origin&&mode!=='Matches'&&mode!=='Mine')add(grid,'p','Enter your ZIP code to sort by distance.')
+ summary.replaceChildren()
+ for(const [amount,t,m] of [[posts.filter(p=>p.kind==='Need').length,'Open needs','Need'],[posts.filter(p=>p.kind==='Offer').length,'Offers','Offer'],[matches.length,'Suggested matches','Matches'],[done,'Needs fulfilled','All']]){
+ const item=add(summary,'button','',()=>view(m));add(item,'strong',String(amount));item.append(t)
+ }
+ if(mode==='Saved')heading.textContent='Saved posts'
+ if(!rows.length&&mode==='All'&&!posts.length){
+ const blank=add(grid,'article');add(blank,'h3','Start your neighborhood board');add(blank,'p','No open listings yet. Share a need or offer something you can help with.');add(blank,'button','Create an offer',()=>post('Offer'));rows=[]
+ }
+ if(!rows.length&&grid.childElementCount===0)add(grid,'p',origin&&!z[origin]?'Enter a valid US ZIP code.':mode==='Mine'?'Posts you create in this browser will appear here.':mode==='Matches'?'No nearby matches yet. Matches need an opposite post in the same category on the same date.':'No listings here yet. Try another filter or add a post.')
  for(const p of rows){
  const card=add(grid,'article'),head=add(card,'div');head.className='row'
  add(head,'b',p.kind).className=p.kind;add(head,'small',p.category+(p.mine?' · Yours':''))
  add(card,'h3',p.title)
  add(card,'small',z[p.zip][2]+' '+p.zip+((origin||mode==='Matches')?' · ~'+distance(p).toFixed(1)+' mi':''))
  add(card,'small',p.day===today()?'Today':new Date(p.day+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}))
+ if(!p.mine)add(head,'button',saved.includes(p.id)?'★ Saved':'☆ Save',()=>{
+ saved=saved.includes(p.id)?saved.filter(id=>id!==p.id):[...saved,p.id]
+ localStorage.saved=JSON.stringify(saved);render()
+ }).className='quiet'
  const foot=add(card,'footer')
  const button=(label,op,id,other)=>add(foot,'button',label,()=>act(op,id,other)).className=['accepted','connect','done'].includes(op)?'primary':'quiet'
  const related=links.filter(l=>[l.a,l.b].includes(p.id))
@@ -78,9 +103,27 @@ function render(){
  button('Report','report',p.id)
  }
  }
- stats.textContent=posts.filter(p=>p.kind==='Need').length+' open needs · '+posts.filter(p=>p.kind==='Offer').length+' offers · '+done+' needs fulfilled. Distances use ZIP centers. Matches use your posts, selected radius, category and date. Review titles before connecting. Activity updates every minute.'
+ stats.textContent=posts.filter(p=>p.kind==='Need').length+' open needs · '+posts.filter(p=>p.kind==='Offer').length+' offers · '+done+' needs fulfilled. Distances use ZIP centers. Matches use your posts, selected radius, category and date. Review titles before connecting. Manage automatic updates in Settings.'
 }
+let saved=JSON.parse(localStorage.saved||'[]'),config=JSON.parse(localStorage.prefs||'{}')
+rangeChoice.innerHTML=radius.innerHTML
+function apply(){
+ near.value=config.zip||'';radius.value=config.range||'15'
+ document.body.classList.toggle('dark',config.theme==='dark'||config.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches)
+ grid.classList.toggle('list',!!config.list);layout.textContent=config.list?'Card view':'List view'
+}
+function toggleLayout(){config.list=!config.list;localStorage.prefs=JSON.stringify(config);grid.classList.toggle('list',config.list);layout.textContent=config.list?'Card view':'List view'}
+function preferences(){
+ homeZip.value=near.value;rangeChoice.value=radius.value;theme.value=config.theme||'light';autoRefresh.checked=config.auto!==false;settings.showModal()
+}
+prefs.onsubmit=e=>{
+ e.preventDefault()
+ if(homeZip.value&&!z[homeZip.value])return alert('Enter a recognized US ZIP code.')
+ Object.assign(config,{zip:homeZip.value,range:rangeChoice.value,theme:theme.value,auto:autoRefresh.checked});localStorage.prefs=JSON.stringify(config);apply();settings.close();render()
+}
+apply()
+order.onchange=render
 filters.oninput=render
-fetch('/zips.json').then(r=>r.json()).then(data=>{z=data;refresh();setInterval(()=>{if(!document.hidden)refresh()},60000)}).catch(()=>notice.textContent='ZIP data unavailable.')
+fetch('/zips.json').then(r=>r.json()).then(data=>{z=data;refresh();setInterval(()=>{if(config.auto!==false&&!document.hidden)refresh()},60000)}).catch(()=>notice.textContent='ZIP data unavailable.')
 
 
