@@ -1,2 +1,1 @@
-{"private":true,"dependencies":{"zipcodes":"8.0.0"},"devDependencies":{"wrangler":"4.173.1"},"scripts":{"prepare":"node prepare.cjs","demo":"node local.mjs --demo","start":"node local.mjs","deploy":"node deploy.cjs"}}
-
+{"private":true,"dependencies":{"@simplewebauthn/server":"^13.3.3","zipcodes":"8.0.0"},"devDependencies":{"wrangler":"4.173.1"},"scripts":{"prepare":"node prepare.cjs","demo":"node local.mjs --demo","start":"node local.mjs","deploy":"node deploy.cjs"}}
