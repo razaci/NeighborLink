@@ -1,11 +1,13 @@
 # NeighborLink
 
 > [!TIP]
-> **Ready for local testing · NeighborLink preview**
+> **NeighborLink is public · Open for testing**
 >
-> [Download the test build](https://github.com/razaci/NeighborLink/archive/refs/heads/main.zip) · [Start the demo](#start-the-demo)
+> **[Open the live community board →](https://neighborlink.uopbaby.workers.dev)** · [Run a local demo](#start-the-demo)
 >
-> Use fictional information only. This preview runs on your computer.
+> Everyone can browse, request or offer help. Keep names, contact details and addresses out of public titles. Use fictional details for testing.
+
+Choose Settings to save a default ZIP, radius, refresh preference and theme. Switch between cards and a list, sort by date or distance, and save posts in your browser. My activity shows incoming requests. Only accept people you want to exchange contact details with.
 
 ## Start the demo
 
@@ -23,7 +25,8 @@ Run `npm install`, then `npx wrangler login`. Check the intended account with `n
 
 ## Pilot limits
 
-Public titles and ZIP codes are visible to everyone. ZIP distances are approximate. Suggestions compare category and date, so review the actual request. Contacts are stored in plaintext in the database. Closing a listing clears its contact. Expired records need manual cleanup. Reports go to the reports table. Review in the D1 console with `SELECT id, count(*) FROM reports GROUP BY id` and hide flagged listings with `UPDATE posts SET state='hidden', contact='' WHERE id='REVIEWED_ID'` after review.
+Public titles and ZIP codes are visible to everyone. ZIP distances are approximate. Suggestions compare category and date, so review the actual request. Contacts are stored in plaintext in the database. Closing a listing clears its contact. Expired records need manual cleanup. Reports go to the reports table. To grant a trusted moderator access, the Cloudflare owner can copy the browser ID from Settings and run `INSERT INTO moderators(owner) VALUES ('BROWSER_ID')` in the D1 console. Reload to review, hide, restore or dismiss reports. Grant access only to verified moderators. Rate limiting is enabled on Cloudflare.
 
 Before opening to real community members add verified accounts, server-side abuse protection, retention controls and a moderation process. No email alerts or emergency response. ZIP data comes from the zipcodes package. See ZIP-LICENSE.txt.
+
 
