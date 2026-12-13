@@ -9,5 +9,6 @@ if(!id)throw Error('Set database_id in wrangler.toml using the D1 ID above and r
 fs.writeFileSync('wrangler.toml',config.replace('REPLACE_ID',id))
 }
 console.log(run('d1 execute neighborlink --remote --file=schema.sql --yes'))
+console.log(run('d1 execute neighborlink --remote --file=accounts.sql --yes'))
 console.log(run('deploy'))
 
