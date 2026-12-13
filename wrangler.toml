@@ -1,5 +1,5 @@
 name = "neighborlink"
-main = "worker.mjs"
+main = "live.mjs"
 compatibility_date = "2026-06-01"
 [assets]
 directory = "./public"
@@ -13,4 +13,9 @@ name = "LIMIT"
 namespace_id = "74325"
 simple = { limit = 10, period = 60 }
 
+
+[triggers]
+crons = ["17 * * * *"]
+[vars]
+SITE_KEY = "YOUR_TURNSTILE_SITE_KEY"
 
